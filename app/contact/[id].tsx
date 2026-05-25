@@ -28,28 +28,43 @@ export default function ContactScreen() {
   const { contact, importantDates, interactions, loading, error, refresh } = useContact(id);
   const [tab, setTab] = useState<Tab>('overview');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [isRegularHangout, setIsRegularHangout] = useState(false);
-  const [isRegularCheckin, setIsRegularCheckin] = useState(false);
+  const [isRegular, setIsRegular] = useState(false);
   const [confirmDialog, setConfirmDialog] = useState<{ message: string; onConfirm: () => void } | null>(null);
+  const autoLoggedRef = React.useRef(false);
 
   React.useEffect(() => {
     if (contact) {
       setAvatarUrl(contact.avatar_url ?? null);
-      setIsRegularHangout(contact.is_regular_hangout ?? false);
-      setIsRegularCheckin(contact.is_regular_checkin ?? false);
+      setIsRegular((contact.is_regular_hangout ?? false) || (contact.is_regular_checkin ?? false));
     }
   }, [contact]);
 
-  async function toggleRegular(type: 'hangout' | 'checkin') {
+  // Auto-log today as kept_in_touch when this contact is a regular and today isn't already logged
+  React.useEffect(() => {
+    if (!contact || !interactions || autoLoggedRef.current) return;
+    const regular = (contact.is_regular_hangout ?? false) || (contact.is_regular_checkin ?? false);
+    if (!regular) return;
+    const today = format(new Date(), 'yyyy-MM-dd');
+    const alreadyLogged = interactions.some((i) => i.date === today);
+    if (!alreadyLogged) {
+      autoLoggedRef.current = true;
+      supabase.from('interactions').insert({ contact_id: id, date: today, type: 'kept_in_touch' }).then(() => refresh());
+    }
+  }, [contact, interactions]);
+
+  async function toggleRegular() {
     if (!contact) return;
-    if (type === 'hangout') {
-      const next = !isRegularHangout;
-      setIsRegularHangout(next);
-      await supabase.from('contacts').update({ is_regular_hangout: next }).eq('id', id).eq('user_id', contact.user_id);
-    } else {
-      const next = !isRegularCheckin;
-      setIsRegularCheckin(next);
-      await supabase.from('contacts').update({ is_regular_checkin: next }).eq('id', id).eq('user_id', contact.user_id);
+    const next = !isRegular;
+    setIsRegular(next);
+    await supabase.from('contacts').update({ is_regular_hangout: next, is_regular_checkin: next }).eq('id', id).eq('user_id', contact.user_id);
+    // If turning ON, auto-log today immediately
+    if (next) {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const alreadyLogged = interactions.some((i) => i.date === today);
+      if (!alreadyLogged) {
+        await supabase.from('interactions').insert({ contact_id: id, date: today, type: 'kept_in_touch' });
+        refresh();
+      }
     }
   }
 
@@ -196,27 +211,17 @@ export default function ContactScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Regular toggles */}
+            {/* Regular toggle */}
             <View style={styles.regularSection}>
               <Text style={styles.regularLabel}>Regulars</Text>
-              <View style={styles.regularRow}>
-                <TouchableOpacity
-                  style={[styles.regularChip, isRegularCheckin && styles.regularChipActive]}
-                  onPress={() => toggleRegular('checkin')}
-                >
-                  <Text style={[styles.regularChipText, isRegularCheckin && styles.regularChipTextActive]}>
-                    {isRegularCheckin ? '★ Talk regularly' : '☆ Talk regularly'}
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.regularChip, isRegularHangout && styles.regularChipActive]}
-                  onPress={() => toggleRegular('hangout')}
-                >
-                  <Text style={[styles.regularChipText, isRegularHangout && styles.regularChipTextActive]}>
-                    {isRegularHangout ? '★ See regularly' : '☆ See regularly'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
+              <TouchableOpacity
+                style={[styles.regularChip, isRegular && styles.regularChipActive]}
+                onPress={toggleRegular}
+              >
+                <Text style={[styles.regularChipText, isRegular && styles.regularChipTextActive]}>
+                  {isRegular ? '★ Regular' : '☆ Regular'}
+                </Text>
+              </TouchableOpacity>
             </View>
 
             {/* Recent interactions */}
@@ -259,8 +264,6 @@ export default function ContactScreen() {
             onDayPress={logInteraction}
             contactName={contact.name}
             lastContactedAt={contact.last_contacted_at}
-            isRegularHangout={isRegularHangout}
-            isRegularCheckin={isRegularCheckin}
           />
         )}
       </KeyboardAvoidingView>
@@ -376,22 +379,21 @@ function makeStyles(colors: ColorScheme) {
     logBtnGreenText: { color: colors.ok },
     logBtnGreenTextActive: { color: '#FFFFFF' },
 
-    // Regular toggles
+    // Regular toggle
     regularSection: { gap: 6 },
     regularLabel: {
       fontSize: 11, fontWeight: '600', color: colors.textTertiary,
       letterSpacing: 0.6, textTransform: 'uppercase',
     },
-    regularRow: { flexDirection: 'row', gap: 10 },
     regularChip: {
-      flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center',
+      borderRadius: 12, paddingVertical: 10, alignItems: 'center',
       borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
     },
     regularChipActive: {
-      backgroundColor: colors.dueSoonLight, borderColor: colors.dueSoon,
+      backgroundColor: colors.text, borderColor: colors.text,
     },
     regularChipText: { fontSize: 13, fontWeight: '500', color: colors.textSecondary },
-    regularChipTextActive: { color: colors.dueSoon, fontWeight: '600' },
+    regularChipTextActive: { color: colors.background, fontWeight: '600' },
 
     sectionLabel: {
       fontSize: 12, fontWeight: '600', color: colors.textTertiary,

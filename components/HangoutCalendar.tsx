@@ -15,11 +15,9 @@ interface Props {
   onDayPress: (date: string, type: 'hung_out' | 'kept_in_touch') => void;
   contactName?: string;
   lastContactedAt?: string | null;
-  isRegularHangout?: boolean;
-  isRegularCheckin?: boolean;
 }
 
-export function HangoutCalendar({ hungOutDates, keptInTouchDates, onDayPress, contactName, lastContactedAt, isRegularHangout = false, isRegularCheckin = false }: Props) {
+export function HangoutCalendar({ hungOutDates, keptInTouchDates, onDayPress, contactName, lastContactedAt }: Props) {
   const { colors } = useTheme();
   const styles = React.useMemo(() => makeStyles(colors), [colors]);
   const [weekOffset, setWeekOffset] = useState(0);
@@ -163,27 +161,24 @@ export function HangoutCalendar({ hungOutDates, keptInTouchDates, onDayPress, co
           const isToday = dateStr === format(today, 'yyyy-MM-dd');
           const future = isFuture(day) && !isToday;
           const isPending = dateStr === pendingDate;
-          const isRegular = (isRegularHangout || isRegularCheckin) && !isLogged && (isToday || future);
 
           return (
             <TouchableOpacity
               key={i}
               style={[
                 styles.dayCell,
-                isRegular && styles.dayCellRegular,
                 isHungOut && styles.dayCellHungOut,
                 isKeptInTouch && !isHungOut && styles.dayCellKeptInTouch,
-                isToday && !isLogged && !isRegular && styles.dayCellToday,
+                isToday && !isLogged && styles.dayCellToday,
                 isPending && styles.dayCellPending,
               ]}
               onPress={() => handleDayTap(dateStr)}
             >
               <Text style={[
                 styles.dayNum,
-                isRegular && styles.dayNumRegular,
                 isHungOut && styles.dayNumHungOut,
                 isKeptInTouch && !isHungOut && styles.dayNumKeptInTouch,
-                future && !isRegular && !isLogged && styles.dayNumFuture,
+                future && !isLogged && styles.dayNumFuture,
               ]}>
                 {format(day, 'd')}
               </Text>
@@ -214,9 +209,7 @@ export function HangoutCalendar({ hungOutDates, keptInTouchDates, onDayPress, co
                   const ds = format(d, 'yyyy-MM-dd');
                   const isHungOut = hungOutDates.has(ds);
                   const isKeptInTouch = keptInTouchDates.has(ds);
-                  const logged = isHungOut || isKeptInTouch;
                   const isPending = ds === pendingDate;
-                  const isRegular = false; // history = past only, never yellow
                   return (
                     <TouchableOpacity
                       key={di}
@@ -225,12 +218,11 @@ export function HangoutCalendar({ hungOutDates, keptInTouchDates, onDayPress, co
                     >
                       <View style={[
                         styles.dot,
-                        isRegular && styles.dotRegular,
                         isHungOut && styles.dotHungOut,
                         isKeptInTouch && !isHungOut && styles.dotKeptInTouch,
                         isPending && styles.dotPending,
                       ]}>
-                        <Text style={[styles.dotNum, isRegular && styles.dotNumRegular, isHungOut && styles.dotNumHungOut, isKeptInTouch && !isHungOut && styles.dotNumKeptInTouch]}>
+                        <Text style={[styles.dotNum, isHungOut && styles.dotNumHungOut, isKeptInTouch && !isHungOut && styles.dotNumKeptInTouch]}>
                           {format(d, 'd')}
                         </Text>
                       </View>
@@ -303,17 +295,12 @@ function makeStyles(colors: ColorScheme) {
       alignItems: 'center', justifyContent: 'center',
       backgroundColor: colors.surfaceAlt,
     },
-    dayCellRegular: { backgroundColor: colors.dueSoon },
     dayCellHungOut: { backgroundColor: colors.ok },
     dayCellKeptInTouch: { backgroundColor: colors.text },
     dayCellToday: { borderWidth: 1.5, borderColor: colors.text, backgroundColor: colors.surfaceAlt },
     dayCellPending: { borderWidth: 2, borderColor: colors.accentDark },
     dayNum: { fontSize: 15, fontWeight: '500', color: colors.text },
-    // Regular: dark text on yellow for legibility in both themes
-    dayNumRegular: { color: '#1A1714', fontWeight: '700' },
-    // Hung out: white on green works in both light and dark mode
     dayNumHungOut: { color: '#FFFFFF', fontWeight: '700' },
-    // Kept in touch: background color inverts correctly against colors.text cell
     dayNumKeptInTouch: { color: colors.background, fontWeight: '700' },
     dayNumFuture: { color: colors.textTertiary },
 
@@ -334,12 +321,10 @@ function makeStyles(colors: ColorScheme) {
       backgroundColor: colors.surfaceAlt,
       alignItems: 'center', justifyContent: 'center',
     },
-    dotRegular: { backgroundColor: colors.dueSoon },
     dotHungOut: { backgroundColor: colors.ok },
     dotKeptInTouch: { backgroundColor: colors.text },
     dotPending: { borderWidth: 2, borderColor: colors.accentDark },
     dotNum: { fontSize: 11, fontWeight: '500', color: colors.textSecondary },
-    dotNumRegular: { color: '#1A1714', fontWeight: '700' },
     dotNumHungOut: { color: '#FFFFFF', fontWeight: '700' },
     dotNumKeptInTouch: { color: colors.background, fontWeight: '700' },
   });
