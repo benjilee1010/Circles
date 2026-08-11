@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "polycity",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", "-l", "5173", "polycity/client"],
+      "port": 5173
+    },
+    {
+      "name": "demo-music-app",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", "-l", "5174", "../demo-music-app"],
+      "port": 5174
+    }
+  ]
+}
