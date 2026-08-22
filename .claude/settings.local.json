@@ -60,7 +60,11 @@
       "Bash(curl -s -m 15 -D - -o /dev/null \"https://wellome.vercel.app/api/keep-alive\")",
       "Bash(gh api *)",
       "Bash(env)",
-      "Bash(curl -s -m 20 \"https://wellome.vercel.app/api/keep-alive\" -w \"\\\\nHTTP %{http_code}\\\\n\")"
+      "Bash(curl -s -m 20 \"https://wellome.vercel.app/api/keep-alive\" -w \"\\\\nHTTP %{http_code}\\\\n\")",
+      "Bash(git show *)",
+      "Bash(git stash *)",
+      "Bash(npx supabase *)",
+      "Bash(curl -s -m 20 -o /dev/null -w \"site: HTTP %{http_code}\\\\n\" \"https://wellome.vercel.app/\")"
     ]
   }
 }
