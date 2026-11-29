@@ -130,6 +130,9 @@ export default function PeopleScreen() {
             clearButtonMode="while-editing"
             autoCorrect={false}
           />
+          <TouchableOpacity style={styles.groupBtn} onPress={() => router.push('/review-log')}>
+            <Text style={styles.groupBtnText}>Review</Text>
+          </TouchableOpacity>
           <TouchableOpacity style={styles.groupBtn} onPress={() => router.push('/group-log')}>
             <Text style={styles.groupBtnText}>Group</Text>
           </TouchableOpacity>

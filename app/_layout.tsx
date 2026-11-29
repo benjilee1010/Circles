@@ -78,6 +78,10 @@ function RootLayoutNav() {
         options={{ presentation: 'modal', headerShown: false }}
       />
       <Stack.Screen
+        name="review-log"
+        options={{ presentation: 'modal', headerShown: false }}
+      />
+      <Stack.Screen
         name="settings/change-email"
         options={{
           presentation: 'modal',
